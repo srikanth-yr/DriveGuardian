@@ -1,0 +1,125 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+virtualenv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.lnk
+
+# Project Specific
+data/logs/*.csv
+data/screenshots/*.jpg
+data/recordings/*.mp4
+outputs/screenshots/*.jpg
+outputs/reports/*.json
+outputs/graphs/*.png
+
+# Flask
+instance/
+.webassets-cache
+
+# Large files
+*.mp4
+*.avi
+*.mov
+*.bz2
+*.tar
+*.zip
+
+# Models (too large)
+models/*.dat
+models/*.pt
+models/*.h5
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env
+.env.local
+
+# Camera/video temp
+*.tmp
+*.cache
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# MacOS
+.AppleDouble
+.LSOverride
+
+# Windows
+$RECYCLE.BIN/
+ehthumbs.db
+
+# Temp files
+tmp/
+temp/
+*.bak
+*.backup
+
+# Keep placeholder files but ignore large model downloads
+!models/.gitkeep
+!sounds/.gitkeep
+!data/.gitkeep
+!outputs/.gitkeep
+# Local AI environments and caches
+.emotion_env/
+.deepface/
+# Include required AI models
+!models/*.dat
+!models/*.pt
+
+# Exclude compressed duplicate
+models/*.bz2
+# Generated caches
+data/comtypes_cache/
+data/matplotlib/

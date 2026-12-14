@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Safety Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.27.2/dist/axios.min.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Driver Safety Command Center</p>
+                <h1>See fatigue risk, phone usage, and driver state at a glance.</h1>
+                <p class="hero-text">
+                    Live camera telemetry, clearer warning states, and better phone-detection visibility.
+                </p>
+            </div>
+            <div class="hero-status">
+                <span id="connection-status" class="status-pill connected">Live</span>
+                <span id="fatigue-status" class="status-pill neutral">ALERT</span>
+                <p class="status-note">Last update: <span id="session-updated">Waiting for data</span></p>
+            </div>
+        </header>
+
+        <main class="dashboard-layout">
+            <section class="video-panel surface">
+                <div class="surface-heading">
+                    <div>
+                        <p class="section-kicker">Live Preview</p>
+                        <h2>Driver camera</h2>
+                    </div>
+                    <div class="mini-stack">
+                        <span class="mini-label">Alertness</span>
+                        <strong id="alertness" class="mini-value">100</strong>
+                    </div>
+                </div>
+
+                <div class="video-container">
+                    <img id="video-feed" src="/api/video_feed" alt="Camera Feed" />
+                    <div id="video-overlay" class="video-overlay">
+                        <div id="metrics-overlay" class="overlay-card">
+                            <div class="overlay-row">
+                                <span>Fatigue score</span>
+                                <strong><span id="fatigue-score">0</span>/100</strong>
+                            </div>
+                            <div class="overlay-row">
+                                <span>Phone confidence</span>
+                                <strong id="phone-confidence">0%</strong>
+                            </div>
+                            <div class="overlay-row">
+                                <span>Active alert</span>
+                                <strong id="active-alert-inline">None</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-grid">
+                    <article class="quick-card">
+                        <p>Eye ratio</p>
+                        <strong id="ear">0.00</strong>
+                        <span id="blink-rate-caption">Blink rate: <span id="blink-rate">0</span>/min</span>
+                    </article>
+                    <article class="quick-card">
+                        <p>Mouth ratio</p>
+                        <strong id="mar">0.00</strong>
+                        <span>Yawning: <span id="yawn-status">No</span></span>
+                    </article>
+                    <article class="quick-card emphasis" id="phone-summary-card">
+                        <p>Phone status</p>
+                        <strong id="phone-summary-text">Clear</strong>
+                        <span id="phone-summary-subtext">No phone detected</span>
+                    </article>
+                    <article class="quick-card">
+                        <p>Emotion</p>
+                        <strong id="emotion">Neutral</strong>
+                        <span>Stress: <span id="stress-level">Low</span></span>
+                    </article>
+                </div>
+            </section>
+
+            <aside class="side-panel">
+                <section class="surface">
+                    <div class="surface-heading">
+                        <div>
+                            <p class="section-kicker">Live Signals</p>
+                            <h2>Driver state</h2>
+                        </div>
+                    </div>
+
+                    <div class="signal-list">
+                        <div class="signal-row">
+                            <span>Drowsiness</span>
+                            <span class="badge badge-success" id="drowsy-badge">No</span>
+                        </div>
+                        <div class="signal-row">
+                            <span>Phone detected</span>
+                            <span class="badge badge-success" id="phone-badge">No</span>
+                        </div>
+                        <div class="signal-row">
+                            <span>Head tilt</span>
+                            <span id="head-tilt">No</span>
+                        </div>
+                        <div class="signal-row">
+                            <span>Looking away</span>
+                            <span id="looking-away">No</span>
+                        </div>
+                    </div>
+
+                    <div class="confidence-meter">
+                        <div class="confidence-labels">
+                            <span>Phone confidence</span>
+                            <strong id="phone-confidence-rail">0%</strong>
+                        </div>
+                        <div class="meter-track">
+                            <div id="phone-confidence-fill" class="meter-fill"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="surface">
+                    <div class="surface-heading">
+                        <div>
+                            <p class="section-kicker">Guidance</p>
+                            <h2>System feedback</h2>
+                        </div>
+                    </div>
+                    <p id="voice-feedback" class="feedback-copy">Monitoring active. No spoken feedback yet.</p>
+                    <div id="alerts-container" class="alerts-stack">
+                        <p class="no-alerts">No active alerts</p>
+                    </div>
+                </section>
+
+                <section class="surface navigation-surface">
+                    <div class="surface-heading">
+                        <div>
+                            <p class="section-kicker">Navigation</p>
+                            <h2>Voice route</h2>
+                        </div>
+                        <span id="navigation-state" class="badge badge-success">Idle</span>
+                    </div>
+                    <div class="navigation-form">
+                        <input id="navigation-destination" class="text-input" type="text" placeholder="Destination">
+                        <button id="navigation-start-btn" class="btn btn-primary">Start Guidance</button>
+                        <button id="navigation-maps-btn" class="btn btn-secondary">Open Maps</button>
+                        <button id="navigation-stop-btn" class="btn btn-warning">Stop</button>
+                    </div>
+                    <p id="navigation-status" class="feedback-copy">No route active.</p>
+                    <div class="navigation-summary">
+                        <span id="navigation-distance">0 km</span>
+                        <span id="navigation-duration">0 min</span>
+                    </div>
+                    <ol id="navigation-steps" class="navigation-steps"></ol>
+                </section>
+
+                <section class="surface controls-surface">
+                    <div class="surface-heading">
+                        <div>
+                            <p class="section-kicker">Actions</p>
+                            <h2>Control center</h2>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button id="record-btn" class="btn btn-primary">
+                            <span class="icon">REC</span>
+                            Start Recording
+                        </button>
+                        <button id="screenshot-btn" class="btn btn-secondary">
+                            <span class="icon">SHOT</span>
+                            Save Screenshot
+                        </button>
+                        <button id="export-btn" class="btn btn-info">
+                            <span class="icon">DATA</span>
+                            Export Report
+                        </button>
+                        <button id="pause-btn" class="btn btn-warning">
+                            <span class="icon">PAUSE</span>
+                            Pause Updates
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <section class="surface charts-surface">
+                <div class="surface-heading">
+                    <div>
+                        <p class="section-kicker">Trends</p>
+                        <h2>Session history</h2>
+                    </div>
+                </div>
+                <div class="charts-section">
+                    <div class="chart-container">
+                        <h3>Fatigue score trend</h3>
+                        <canvas id="fatigueChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Emotion distribution</h3>
+                        <canvas id="emotionChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="surface logs-surface">
+                <div class="surface-heading">
+                    <div>
+                        <p class="section-kicker">Logs</p>
+                        <h2>Recent activity</h2>
+                    </div>
+                </div>
+                <div id="logs-container" class="logs-container">
+                    <p>No logs available</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

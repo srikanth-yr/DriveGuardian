@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Safety Dashboard - Full View</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.27.2/dist/axios.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🚗 Driver Safety Dashboard</h1>
+                <p>Real-time Safety Monitoring & Analysis</p>
+            </div>
+            <div class="header-status">
+                <span id="connection-status" class="status-indicator connected">Connected</span>
+                <p id="uptime" style="margin-top: 10px; color: white;">Uptime: 00:00:00</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard">
+            <!-- Two-Column Layout -->
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <!-- Left Column - Video and Main Metrics -->
+                <div>
+                    <!-- Video Feed -->
+                    <section class="video-section">
+                        <div class="video-container">
+                            <img id="video-feed" src="/api/video_feed" alt="Live Feed" />
+                            <div id="video-overlay">
+                                <div id="metrics-overlay">
+                                    <div class="metric">
+                                        <span class="label">Fatigue:</span>
+                                        <span class="value" id="fatigue-score-overlay">0</span>/100
+                                    </div>
+                                    <div class="metric">
+                                        <span class="label">Status:</span>
+                                        <span class="value status" id="status-overlay">SAFE</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Fatigue Score Gauge -->
+                    <div style="background: white; padding: 20px; border-radius: 10px; margin-top: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <h3>Fatigue Score Gauge</h3>
+                        <canvas id="gaugeChart" style="max-height: 250px;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right Column - Quick Stats -->
+                <div>
+                    <!-- Key Metrics Cards -->
+                    <div class="quick-stat-card alert">
+                        <h4>👁️ Eye Status</h4>
+                        <div class="stat-value" id="eye-status">OPEN</div>
+                        <div class="stat-detail">EAR: <span id="ear-detail">0.00</span></div>
+                        <div class="stat-detail">Blinks: <span id="blinks-detail">0</span>/min</div>
+                    </div>
+
+                    <div class="quick-stat-card" style="margin-top: 15px;">
+                        <h4>😑 Yawn Status</h4>
+                        <div class="stat-value" id="yawn-status-card">NO</div>
+                        <div class="stat-detail">MAR: <span id="mar-detail">0.00</span></div>
+                    </div>
+
+                    <div class="quick-stat-card" style="margin-top: 15px;">
+                        <h4>📱 Phone Usage</h4>
+                        <div class="stat-value" id="phone-status-card">NOT DETECTED</div>
+                    </div>
+
+                    <div class="quick-stat-card" style="margin-top: 15px;">
+                        <h4>😊 Emotion</h4>
+                        <div class="stat-value" id="emotion-status-card">Neutral</div>
+                        <div class="stat-detail">Stress: <span id="stress-detail">Low</span></div>
+                    </div>
+
+                    <div class="quick-stat-card" style="margin-top: 15px;">
+                        <h4>⚠️ Alert Level</h4>
+                        <div class="stat-value" id="alert-level-card">GREEN</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-top: 30px;">
+                <div class="chart-container">
+                    <h3>Fatigue Trend (Last 2 min)</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Emotion Distribution</h3>
+                    <canvas id="emotionDistChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Detailed Metrics -->
+            <section style="margin-top: 30px;">
+                <h2>Detailed Metrics</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h4>Head Pose</h4>
+                        <table style="width: 100%;">
+                            <tr><td>Yaw:</td><td><span id="yaw-val">0.0</span>°</td></tr>
+                            <tr><td>Pitch:</td><td><span id="pitch-val">0.0</span>°</td></tr>
+                            <tr><td>Roll:</td><td><span id="roll-val">0.0</span>°</td></tr>
+                        </table>
+                    </div>
+
+                    <div class="metric-card">
+                        <h4>Alert Status</h4>
+                        <div id="alert-status-detail">
+                            <p style="color: green;">✓ No alerts</p>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h4>Session Stats</h4>
+                        <table style="width: 100%;">
+                            <tr><td>Frames:</td><td><span id="frame-count">0</span></td></tr>
+                            <tr><td>FPS:</td><td><span id="fps-val">0</span></td></tr>
+                            <tr><td>Uptime:</td><td><span id="uptime-val">00:00</span></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Control Center -->
+            <section style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <h2>Control Center</h2>
+                <div class="controls">
+                    <button id="record-btn" class="btn btn-primary">⏺ Start Recording</button>
+                    <button id="screenshot-btn" class="btn btn-secondary">📷 Screenshot</button>
+                    <button id="export-btn" class="btn btn-info">📊 Export Report</button>
+                    <button id="pause-btn" class="btn btn-warning">⏸ Pause</button>
+                </div>
+            </section>
+
+            <!-- Alert History -->
+            <section style="margin-top: 30px;">
+                <h2>Recent Alerts</h2>
+                <div id="alert-history" class="logs-container">
+                    <p class="no-alerts">No alerts yet</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 AI Driver Safety System | Version 1.0.0 | Status: <span id="footer-status">Active</span></p>
+        </footer>
+    </div>
+
+    <!-- Styles for Quick Stats -->
+    <style>
+        .quick-stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-left: 5px solid #3498db;
+        }
+
+        .quick-stat-card h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #3498db;
+            margin: 10px 0;
+        }
+
+        .stat-detail {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin: 5px 0;
+        }
+
+        .quick-stat-card.alert {
+            border-left-color: #e74c3c;
+        }
+
+        .quick-stat-card.alert .stat-value {
+            color: #e74c3c;
+        }
+    </style>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script>
+        // Additional dashboard.html specific functions
+        let trendChart = null;
+        let emotionDistChart = null;
+        let startTime = new Date();
+
+        // Initialize gauge chart
+        function initGaugeChart() {
+            const ctx = document.getElementById('gaugeChart');
+            if (!ctx) return;
+
+            // Placeholder gauge - can be enhanced with gauge.js library
+            const canvas = ctx;
+            canvas.width = 300;
+            canvas.height = 150;
+        }
+
+        // Update uptime
+        function updateUptime() {
+            const elapsed = new Date() - startTime;
+            const hours = Math.floor(elapsed / 3600000);
+            const minutes = Math.floor((elapsed % 3600000) / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            const uptimeStr = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            document.getElementById('uptime').textContent = `Uptime: ${uptimeStr}`;
+            document.getElementById('uptime-val').textContent = `${hours}h ${minutes}m`;
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initGaugeChart();
+            setInterval(updateUptime, 1000);
+        });
+    </script>
+</body>
+</html>
